@@ -10,13 +10,14 @@ This release overlay makes the conversation view work like Help Scout and fixes 
 - **Forward.** A Forward button sits in the toolbar after Note, Forward is first in the More menu, and the Keyboard Shortcuts module's `F` key works again (it skipped menus the composer marks as inactive).
 - **Editor on click.** The reply editor is prepared as before but stays closed, showing Reply, Note and Forward buttons, until one is clicked (or R, N, F, or Jump to reply). It stays open when a draft exists; a discard returns to the buttons.
 - **Sidebar and list.** Settings and New conversation sit side by side at the bottom left of the mailbox sidebar, and the settings menu opens upwards. The list's "Waiting Since" column is named "Last activity" (it shows the last email received or sent); Closed, Drafts and Deleted keep their titles.
+- **Conversation link in the address bar.** While the inbox reader shows a conversation, the address bar holds its link (`/conversation/<id>`, the same as Copy link) and follows the next and previous arrows; Back to inbox and the browser back button return to the list address. Deployed separately the same day.
 - **Reply footer.** Status and Assign to match the secondary buttons, with the chevron inside the right edge.
 - **Encoded Unsubscribe headers.** `List-Unsubscribe` values written as RFC 2047 encoded words (seen from a SendGrid newsletter) are decoded before the links are read. This fix was written on 1 October and first released here.
 - **Stylesheet fix.** FreeScout's CSS compressor drops a closing brace after an `@supports` block nested in `@media`, so every rule after the 23 November phone rule applied only on phones. That rule is back at the end of the file with a warning.
 
 ## Release overlay
 
-Fifteen installed files (six replaced, nine new). Two public copies differ from the installed files in comment wording only (internal references removed).
+Sixteen installed files (seven replaced, nine new). Two public copies differ from the installed files in comment wording only (internal references removed).
 
 | Installed file | Live SHA-256 | Public copy |
 |---|---|---|
@@ -24,6 +25,7 @@ Fifteen installed files (six replaced, nine new). Two public copies differ from 
 | `Modules/ConversationComposer/Resources/assets/composer.js` | `7347aaeb9a425ecd2ccebd92497b0b64d12904771f7044fa5c3f00fb84bf2406` | identical |
 | `Modules/HelpScoutTheme/Public/css/theme.css` | `e98ffd2c1cb3ee52b347071b06cfa4213531742c85f94331d8027ea2da77b73e` | comment wording differs |
 | `Modules/HelpScoutTheme/Public/js/theme.js` | `6a1507cb42a0f47c3eeb540e359bd0839c5bbaf30241e4096468475a02b4c1cb` | identical |
+| `Modules/InboxNavigation/navigation.js` | `00da79f92c7d3451022b70299f0112b84af6e72b7eea2338739739c34c26d58e` | identical |
 | `Modules/HelpScoutTheme/start.php` | `27d3c9f592af6a8993cf5690214768db48d315064a5a9e335add9f17a02909d2` | identical |
 | `Modules/SubjectFallback/Subject.php` | `1414ee7c4c38f7d7f5edb3e744e0bcfbdbe89db693ac2955a1c23cd163abbbad` | identical |
 | `Modules/SubjectFallback/module.json` | `ce0730bab5376ce03192b721fee3a658af70f3a06287e8804f2bae5020af245c` | identical |
