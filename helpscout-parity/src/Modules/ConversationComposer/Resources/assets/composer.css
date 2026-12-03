@@ -1,0 +1,107 @@
+/* Help Scout style composer. Colour marks the mode: blue for a reply, yellow for a note.
+ * Tokens come from the HelpScoutTheme module; fallbacks keep this usable without it. */
+#conv-layout-main > .cc-composer {
+    --cc-accent: var(--hs-action, #304ddb);
+    --cc-accent-hover: var(--hs-action-hover, #263aad);
+    --cc-tint: var(--hs-action-tint, #ebf5ff);
+    --cc-line: var(--hs-border-ui, #abb9c7);
+    max-width: 860px;
+    margin: 24px auto 8px;
+    border: 1px solid var(--cc-line);
+    border-radius: var(--hs-radius, 8px);
+    background: var(--hs-surface, #fff);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+    padding: 0 0 4px;
+    scroll-margin: 80px;
+    clear: both;
+    overflow: visible;
+}
+#conv-layout-main > .cc-composer.conv-note-block {
+    --cc-accent: var(--hs-note, #fabf5a);
+    --cc-accent-hover: #e09c24;
+    --cc-tint: var(--hs-note-fill, #fff6e5);
+    --cc-line: var(--hs-note, #fabf5a);
+}
+.cc-mode-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    margin-bottom: 4px;
+    background: var(--hs-surface, #fff);
+    border-radius: var(--hs-radius, 8px) var(--hs-radius, 8px) 0 0;
+    border-bottom: 1px solid var(--hs-divider, #f1f3f5);
+}
+.cc-modes { display: flex; gap: 6px; }
+.cc-modes button {
+    height: 32px;
+    border: 1px solid var(--hs-border-strong, #c8d3de);
+    border-radius: var(--hs-radius, 8px);
+    background: var(--hs-surface, #fff);
+    color: var(--hs-text, #405261);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 0 16px;
+    cursor: pointer;
+    transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+.cc-modes button[aria-pressed="true"] { background: var(--cc-accent); border-color: var(--cc-accent); color: #fff; }
+.cc-composer.conv-note-block .cc-modes button[aria-pressed="true"] { color: var(--hs-headline, #131b24); }
+.cc-modes button:hover:not([aria-pressed="true"]) { background: var(--hs-body, #f9fafa); border-color: var(--hs-border-ui, #abb9c7); color: var(--hs-headline, #131b24); }
+.cc-modes button:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(121, 188, 255, .5); }
+.cc-modes button:disabled { opacity: .65; cursor: wait; }
+.cc-mode-hint { font-size: 12px; color: var(--hs-light, #556575); }
+.cc-composer.conv-note-block .cc-mode-hint { color: var(--hs-note-text, #a35214); }
+.cc-composer .conv-reply-field { width: calc(100% - 45px); }
+.cc-composer .conv-reply-body { margin-top: 8px; }
+.cc-composer .note-editor.note-frame { border: 0 !important; box-shadow: none; color: var(--hs-dark, #314351); }
+.cc-composer .note-editor.note-frame .panel-heading { background: var(--hs-surface, #fff); border-color: var(--hs-divider, #f1f3f5); color: var(--hs-dark, #314351); }
+.cc-composer .note-editor.note-frame .note-statusbar.note-statusbar-toolbar {
+    background: var(--cc-tint);
+    border-color: var(--hs-divider, #f1f3f5);
+    border-radius: 0 0 var(--hs-radius, 8px) var(--hs-radius, 8px);
+    color: var(--hs-dark, #314351);
+}
+.cc-composer:not(.conv-note-block) .note-editor.note-frame .note-statusbar.note-statusbar-toolbar { background: var(--hs-surface, #fff); }
+.cc-composer .note-editor.note-frame .note-editable { min-height: 150px !important; color: var(--hs-dark, #314351); background: var(--hs-surface, #fff); font-size: 14px; line-height: 22px; padding: 16px 30px; }
+.cc-composer.conv-note-block .note-editor.note-frame .note-editable { background: var(--hs-surface, #fff); }
+.cc-composer .note-editor .btn-default { color: var(--hs-light, #556575); background: transparent; border-color: transparent; }
+.cc-composer .note-editor .btn-default:hover { background: var(--hs-divider, #f1f3f5); color: var(--hs-headline, #131b24); }
+.cc-composer .note-editor .form-control { color: var(--hs-text, #405261); border-color: var(--hs-border-ui, #abb9c7); }
+.cc-composer .btn-primary,
+.cc-composer .btn-primary:focus { background: var(--cc-accent); border-color: var(--cc-accent); color: #fff; }
+.cc-composer.conv-note-block .btn-primary,
+.cc-composer.conv-note-block .btn-primary:focus { color: var(--hs-headline, #131b24); }
+.cc-composer .btn-primary:hover { background: var(--cc-accent-hover); border-color: var(--cc-accent-hover); filter: none; }
+.cc-composer .btn-group-send .btn { height: 32px; font-size: 13px; }
+.cc-composer.conv-note-block .btn-send-menu { border-left-color: rgba(19, 27, 36, .15); }
+.cc-composer .note-bottom-div { color: var(--hs-light, #556575); }
+@media (max-width: 767px) {
+    #conv-layout-main > .cc-composer { margin: 18px 8px 8px; }
+    .cc-mode-bar { flex-wrap: wrap; gap: 8px; padding: 10px; }
+    .cc-mode-hint { flex-basis: 100%; }
+    .cc-composer .note-editor.note-frame .note-editable { min-height: 130px !important; padding: 12px 16px; }
+}
+@media print { .cc-composer { display: none !important; } }
+
+/* Andrew's plain signature follows a compact reply body and grows with the text. */
+body[data-mailbox_id="1"] .cc-composer:not(.conv-note-block) .note-editor.note-frame .note-editable {
+    min-height: 36px !important;
+    height: auto !important;
+}
+body[data-mailbox_id="1"] .cc-composer #editor_signature p { margin: 0; }
+
+/* Andrew, 3 Dec 2026: editor opens on click (Help Scout). Collapsed = only the Reply / Note / Forward buttons. */
+.cc-mode-bar .cc-collapsed-only { display: none; }
+#conv-layout-main > .cc-composer.cc-collapsed, .cc-composer.cc-collapsed { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.cc-composer.cc-collapsed > :not(.cc-mode-bar) { display: none !important; }
+.cc-composer.cc-collapsed .cc-mode-bar { justify-content: center; border: 0; background: transparent; padding: 8px 0 24px; }
+.cc-composer.cc-collapsed .cc-mode-hint { display: none; }
+.cc-composer.cc-collapsed .cc-mode-bar .cc-collapsed-only { display: inline-flex; }
+.cc-composer.cc-collapsed .cc-modes { gap: 8px; }
+.cc-composer.cc-collapsed .cc-modes { align-items: center; }
+.cc-composer.cc-collapsed .cc-modes button { display: inline-flex; align-items: center; justify-content: center; min-width: 96px; height: 36px; margin: 0; vertical-align: middle; }
+.cc-composer.cc-collapsed .cc-modes button[aria-pressed] { background: var(--hs-surface, #fff); color: var(--hs-text, #405261); border-color: var(--hs-border-strong, #c8d3de); }
+.cc-composer.cc-collapsed .cc-modes button[data-cc-mode="reply"] { background: var(--hs-action, #304ddb); color: #fff; border-color: var(--hs-action, #304ddb); }
+@media (width < 768px) { .cc-composer.cc-collapsed .cc-modes button { height: 44px; min-width: 88px; } }
