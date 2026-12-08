@@ -9,6 +9,9 @@
 //                              hidden. Nothing is deleted: clear the setting to bring them back.
 //   personfolders.hide_names   optional folder names to hide (e.g. Fiveways,Crockd); empty hides every Custom Folder
 //   personfolders.skip_users   optional user emails that get no person folder (e.g. automation accounts)
+//   personfolders.open_closed  "1": every mailbox is open or closed only. Pending is saved as open (also from the
+//                              API and workflows), Pending is removed from status menus, and the Pending, Snoozed
+//                              and Drafts folders leave the sidebar (Drafts returns while you have an unsent new email)
 // Deactivating the module hides person folders everywhere and restores everything else.
 namespace PersonFolders;
 
@@ -17,6 +20,12 @@ namespace PersonFolders;
 if (defined('PERSON_FOLDERS_STARTED')) return;
 define('PERSON_FOLDERS_STARTED', true);
 require_once __DIR__.'/helpers.php';
+require_once __DIR__.'/MailboxEmailGuard.php';
+
+// Lets a mailbox's settings be saved when a user shares its (unchanged) email. See MailboxEmailGuard.php.
+if (!\Helper::isConsole()) {
+    app(\Illuminate\Contracts\Http\Kernel::class)->pushMiddleware(MailboxEmailGuard::class);
+}
 
 use App\Conversation;
 use App\Folder;
@@ -29,22 +38,19 @@ use App\Folder;
 // Sidebar: person folders sit after Assigned, alphabetical; custom folders hidden where configured.
 \Eventy::addFilter('mailbox.folders', function ($folders, $mailbox = null) {
     if (!$mailbox) return $folders;
+    // Open/closed mode covers every mailbox, with or without person folders.
+    if (openClosed()) {
+        $folders = $folders->reject(function ($f) use ($mailbox) { return hiddenByOpenClosed($f, $mailbox); })->values();
+    }
     if (!enabled($mailbox)) {
         return $folders->reject(function ($f) { return isPersonFolder($f); })->values();
     }
     if (!\Helper::isConsole()) {
-        $before = $folders->where('type', TYPE)->count();
         sync($mailbox);
-        if ($before !== Folder::where('mailbox_id', $mailbox->id)->where('type', TYPE)->count() || !$before) {
-            // Re-read so new folders appear on this page load.
-            $user = auth()->user();
-            $folders = $mailbox->folders()->where(function ($q) use ($user) {
-                $q->whereIn('type', array_merge(Folder::$public_types, [TYPE]))
-                    ->orWhere(function ($q2) use ($user) {
-                        $q2->whereIn('type', Folder::$personal_types)->where('user_id', optional($user)->id);
-                    });
-            })->get();
-        }
+        // Swap in the current person folders (sync may have added or removed some) without re-reading the rest, so
+        // filters that ran before this one (other modules' hidden or added folders) still hold.
+        $current = Folder::where('mailbox_id', $mailbox->id)->where('type', TYPE)->get();
+        $folders = $folders->reject(function ($f) { return isPersonFolder($f); })->concat($current)->values();
     }
     $folders = $folders->reject(function ($f) use ($mailbox) { return hidesCustom($f, $mailbox); });
     $names = \App\User::whereIn('id', $folders->where('type', TYPE)->pluck('user_id'))->get()->keyBy('id');
@@ -105,3 +111,20 @@ use App\Folder;
 foreach (['conversation.status_changed', 'conversation.state_changed', 'conversation.deleted', 'conversation.moved'] as $event) {
     \Eventy::addAction($event, function ($conversation) { refresh($conversation); }, 20, 1);
 }
+
+// Open/closed mode: nothing is saved as Pending. Runs on every status assignment (UI, bulk, API, workflows, import).
+\Eventy::addFilter('conversation.set_status', function ($status) {
+    if (openClosed() && Conversation::isStandardStatus($status) && Conversation::toMainStatus($status) === Conversation::STATUS_PENDING) {
+        return Conversation::STATUS_ACTIVE;
+    }
+    return $status;
+}, 20, 1);
+
+// Open/closed mode: no Pending choice in the conversation's status menu, bulk actions or the reply form.
+\Eventy::addAction('javascript', function () {
+    if (!openClosed()) return;
+    echo '(function(){ function clean() {'
+        .' document.querySelectorAll(\'a[data-status="'.Conversation::STATUS_PENDING.'"]\').forEach(function (a) { var li = a.closest("li"); (li || a).remove(); });'
+        .' document.querySelectorAll(\'select[name="status"] option[value="'.Conversation::STATUS_PENDING.'"]\').forEach(function (o) { o.remove(); });'
+        .' } clean(); new MutationObserver(clean).observe(document.body, { childList: true, subtree: true }); })();';
+}, 20, 0);

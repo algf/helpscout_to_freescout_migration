@@ -20,6 +20,37 @@ function listed($option, $mailbox)
     return in_array(strtolower($mailbox->email), csv($option), true);
 }
 
+// Open/closed mode (personfolders.open_closed = 1): conversations are only open or closed. Pending becomes open,
+// and the Pending, Snoozed and Drafts folders leave the sidebar.
+function openClosed() { return (string) \Option::get('personfolders.open_closed', '') === '1'; }
+
+const DRAFTS_TYPE = 30;
+const SNOOZED_TYPE = 180;
+const VIEW_TYPE = 201;
+
+// Sidebar folders removed in open/closed mode. Drafts stays while the viewer has an unsent new email (a draft
+// conversation) in the mailbox, which has nowhere else to show; reply drafts open with their conversation.
+function hiddenByOpenClosed($folder, $mailbox)
+{
+    $type = (int) $folder->type;
+    if ($type === SNOOZED_TYPE) return true;
+    if ($type === VIEW_TYPE) {
+        $meta = is_array($folder->meta) ? $folder->meta : (json_decode((string) $folder->meta, true) ?: []);
+        return ($meta['crockd_view'] ?? '') === 'pending';
+    }
+    if ($type === DRAFTS_TYPE) {
+        static $hasNewDraft = [];
+        $user = auth()->user();
+        if (!$user) return true;
+        if (!isset($hasNewDraft[$mailbox->id])) {
+            $hasNewDraft[$mailbox->id] = Conversation::where('mailbox_id', $mailbox->id)->where('state', Conversation::STATE_DRAFT)
+                ->where('created_by_user_id', $user->id)->exists();
+        }
+        return !$hasNewDraft[$mailbox->id];
+    }
+    return false;
+}
+
 // Users who get a folder: everyone who can be assigned email in the mailbox, minus personfolders.skip_users.
 function folderUsers($mailbox)
 {

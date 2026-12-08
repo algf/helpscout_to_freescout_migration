@@ -11,7 +11,8 @@
             return response()->json(['status' => 'error'], 403)->header('Cache-Control', 'private, no-store');
         }
         return response()->json(['status' => 'success', 'mailbox_id' => (int) $mailbox->id,
-            'version' => (string) \Modules\MailArrival\Version::forMailbox($mailbox->id)])
+            'version' => (string) \Modules\MailArrival\Version::forMailbox($mailbox->id)]
+            + \Modules\MailArrival\Version::syncInfo($mailbox->id))
             ->header('Cache-Control', 'private, no-store');
     })->name('mailarrival.version');
     \Route::get('/mail-arrival/snapshot', function (\Illuminate\Http\Request $request) {
