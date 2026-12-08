@@ -36,5 +36,5 @@ jobs:
         run: |
           cd src
           sed -n 's/^| `\(Modules\/[^`]*\)` | `\([0-9a-f]\{64\}\)` |$/\2  \1/p' ../PUBLIC-RELEASE.md > /tmp/sums
-          test "$(wc -l < /tmp/sums)" -eq 9
+          test "$(wc -l < /tmp/sums)" -eq 10
           sha256sum -c /tmp/sums
