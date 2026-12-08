@@ -68,5 +68,6 @@ Run every FreeScout PHP command, including `run.php` and artisan, as the web use
 - `ux.js before|after`: 21 checks. Person folders and counts; reply To, Cc and send summary; reply with Cc and Bcc, read from the captured email (Bcc goes as a separate copy); To on every timeline message; forwarding one message (the email holds that message and its two attachments only); forwarding the whole conversation (all messages, all three attachments); forward draft kept through mode switches, reload and Edit, then sent; phone width (390px). Result: 21 of 21 after; person folders, send summary, To on every message and single-message forward fail before.
 - `bugs.js before|after`: To on a single-address reply, the forward draft recipient, and Edit on a saved draft. All three fail before and pass after.
 - Install and undo through `tools/hsc-admin.php` were run end to end on staging.
+- Re-run on 8 December with the made-up names, against the merged code: `ux.js` 21 of 21 with `personfolders.open_closed` on and off (in open/closed mode the seeded pending conversation counts as open), `bugs.js` 3 of 3. Both look conversations up by subject, so they work on a re-seeded staging.
 
 Not covered: a forwardee's reply threading back, real provider sending, interaction with the private CrockdHelpScoutFolders, UnSub and MailArrival modules, and the F shortcut.

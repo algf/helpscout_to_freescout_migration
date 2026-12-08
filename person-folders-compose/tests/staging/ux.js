@@ -39,7 +39,10 @@ const QUINN = () => sql(`SELECT id FROM threads WHERE conversation_id=${BOQ()} A
   log('1 person folders', people.length === 3, `sidebar: ${folders.join(' | ')}`);
   if (people.length === 3) {
     const mimi = folders.find(f => f.startsWith('Mimi'));
-    log('1 person folder count', /\b1\b/.test(mimi), `Mimi folder shows "${mimi}" (1 open, 1 pending, 1 closed seeded)`);
+    // In open/closed mode (personfolders.open_closed = 1) pending counts as open, so the seeded pending one is included.
+    const openClosed = sql("SELECT value FROM options WHERE name='personfolders.open_closed'") === '1';
+    const want = openClosed ? 2 : 1;
+    log('1 person folder count', new RegExp('\\b' + want + '\\b').test(mimi), `Mimi folder shows "${mimi}" (1 open, 1 pending, 1 closed seeded; expect ${want}${openClosed ? ', open/closed mode' : ''})`);
     await page.click('#folders > li >> text=Mimi Ng'); await page.waitForTimeout(800);
     const rows = await page.$$eval('tr.conv-row', r => r.map(x => x.innerText.replace(/\s+/g, ' ')));
     log('1 person folder list', rows.length === 2 && !rows.some(r => /Old invoice/.test(r)), `Mimi folder rows: ${rows.length} (${rows.map(r => r.slice(0, 60)).join(' / ')})`);
