@@ -25,7 +25,7 @@ const QUINN = () => sql(`SELECT id FROM threads WHERE conversation_id=${BOQ()} A
   const page = await ctx.newPage();
   page.on('pageerror', e => log('js-error', false, e.message));
   await page.goto(BASE + '/login');
-  await page.fill('input[name=email]', 'andrew@test.local'); await page.fill('input[name=password]', 'Passw0rd!');
+  await page.fill('input[name=email]', 'alex@test.local'); await page.fill('input[name=password]', 'Passw0rd!');
   await Promise.all([page.waitForNavigation(), page.click('button[type=submit]')]);
   const shot = async (name, p = page) => p.screenshot({ path: `${OUT}/${name}.png`, fullPage: false });
   const openConv = async (p = page) => { await p.goto(`${BASE}/conversation/${BOQ()}`); await p.waitForTimeout(1200); };
@@ -35,15 +35,15 @@ const QUINN = () => sql(`SELECT id FROM threads WHERE conversation_id=${BOQ()} A
   await page.goto(`${BASE}/mailbox/1`); await page.waitForTimeout(800);
   const folders = await page.$$eval('#folders > li', els => els.map(e => e.innerText.replace(/\s+/g, ' ').trim()));
   await shot('01-sidebar');
-  const people = ['Andrew Ford', 'Lara Wharton', 'Lala Ng'].filter(n => folders.some(f => f.startsWith(n)));
+  const people = ['Alex Owner', 'Rae Tester', 'Mimi Ng'].filter(n => folders.some(f => f.startsWith(n)));
   log('1 person folders', people.length === 3, `sidebar: ${folders.join(' | ')}`);
   if (people.length === 3) {
-    const lala = folders.find(f => f.startsWith('Lala'));
-    log('1 person folder count', /\b1\b/.test(lala), `Lala folder shows "${lala}" (1 open, 1 pending, 1 closed seeded)`);
-    await page.click('#folders > li >> text=Lala Ng'); await page.waitForTimeout(800);
+    const mimi = folders.find(f => f.startsWith('Mimi'));
+    log('1 person folder count', /\b1\b/.test(mimi), `Mimi folder shows "${mimi}" (1 open, 1 pending, 1 closed seeded)`);
+    await page.click('#folders > li >> text=Mimi Ng'); await page.waitForTimeout(800);
     const rows = await page.$$eval('tr.conv-row', r => r.map(x => x.innerText.replace(/\s+/g, ' ')));
-    log('1 person folder list', rows.length === 2 && !rows.some(r => /Old invoice/.test(r)), `Lala folder rows: ${rows.length} (${rows.map(r => r.slice(0, 60)).join(' / ')})`);
-    await shot('01b-lala-folder');
+    log('1 person folder list', rows.length === 2 && !rows.some(r => /Old invoice/.test(r)), `Mimi folder rows: ${rows.length} (${rows.map(r => r.slice(0, 60)).join(' / ')})`);
+    await shot('01b-mimi-folder');
   }
 
   // 2. Reply on the BOQ thread: who is it going to?
@@ -94,16 +94,16 @@ const QUINN = () => sql(`SELECT id FROM threads WHERE conversation_id=${BOQ()} A
     const atts = await page.$$eval('.attachments-upload li.attachment-loaded', l => l.map(x => x.innerText.split('(')[0].replace('…', '').trim()));
     log('3 forward target shown', /one message/.test(hint), `Composer says: "${hint}"; attachments: ${atts.join(', ')}`);
     log('3 forward carries only that message\'s attachments', atts.length === 2 && !atts.some(a => /v1/.test(a)), atts.join(', '));
-    await page.click('#to_email + .select2 .select2-search__field'); await page.keyboard.type('lala@team.test'); await page.keyboard.press('Enter');
-    await page.click('.note-editable'); await page.keyboard.type('Lala, v2 BOQ for the valuer.');
+    await page.click('#to_email + .select2 .select2-search__field'); await page.keyboard.type('mimi@team.test'); await page.keyboard.press('Enter');
+    await page.click('.note-editable'); await page.keyboard.type('Mimi, v2 BOQ for the valuer.');
     await page.waitForTimeout(800);
     const fsum = await page.$eval('.hsc-summary', e => e.innerText).catch(() => '');
-    log('3 forward summary', /lala@team\.test/.test(fsum) && /only/.test(fsum), fsum);
+    log('3 forward summary', /mimi@team\.test/.test(fsum) && /only/.test(fsum), fsum);
     await shot('03a-forward-one-message');
     before = mails(); await page.click('.btn-send-forward'); await page.waitForTimeout(2500);
     sent = await waitMail(before);
     if (sent.length) {
-      const e = sent.find(x => /lala@team/.test(hdr(x, 'X-Envelope-To')) && /Fwd/.test(hdr(x, 'Subject'))) || sent[0], names = attNames(e);
+      const e = sent.find(x => /mimi@team/.test(hdr(x, 'X-Envelope-To')) && /Fwd/.test(hdr(x, 'Subject'))) || sent[0], names = attNames(e);
       const hasV2 = /412,300/.test(e), hasV1Text = /first cut of the BOQ/.test(e), hasFeedback = /Any feedback on v2/.test(e);
       log('3 forwarded email content', hasV2 && !hasV1Text && !hasFeedback && names.length === 2, `To: ${hdr(e, 'To')} | Subject: ${hdr(e, 'Subject')} | includes v2 msg: ${hasV2}, v1 msg: ${hasV1Text}, later msg: ${hasFeedback} | attachments: ${names.join(', ')}`);
     } else log('3 forwarded email content', false, 'No email sent');
@@ -129,7 +129,7 @@ const QUINN = () => sql(`SELECT id FROM threads WHERE conversation_id=${BOQ()} A
   if (perMsg) {
     discardAll(); await openConv();
     await page.click(`#thread-${qid} .hsc-forward-link`); await page.waitForTimeout(2500);
-    await page.click('#to_email + .select2 .select2-search__field'); await page.keyboard.type('lala@team.test'); await page.keyboard.press('Enter');
+    await page.click('#to_email + .select2 .select2-search__field'); await page.keyboard.type('mimi@team.test'); await page.keyboard.press('Enter');
     await page.click('.note-editable'); await page.keyboard.type('Draft forward.');
     await page.waitForTimeout(1500);
     await page.locator('.cc-mode-bar [data-cc-mode=reply]:visible, #conv-toolbar .conv-reply:visible').first().click(); await page.waitForTimeout(2000);
