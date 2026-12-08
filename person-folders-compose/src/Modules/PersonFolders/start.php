@@ -7,6 +7,8 @@
 //   personfolders.mailboxes    mailboxes that show person folders
 //   personfolders.hide_custom  mailboxes whose Custom Folders (type 200, e.g. the tag-based category folders) are
 //                              hidden. Nothing is deleted: clear the setting to bring them back.
+//   personfolders.hide_names   optional folder names to hide (e.g. Fiveways,Crockd); empty hides every Custom Folder
+//   personfolders.skip_users   optional user emails that get no person folder (e.g. automation accounts)
 // Deactivating the module hides person folders everywhere and restores everything else.
 namespace PersonFolders;
 
@@ -44,9 +46,7 @@ use App\Folder;
             })->get();
         }
     }
-    if (listed('personfolders.hide_custom', $mailbox)) {
-        $folders = $folders->reject(function ($f) { return (int) $f->type === CUSTOM_FOLDER_TYPE; });
-    }
+    $folders = $folders->reject(function ($f) use ($mailbox) { return hidesCustom($f, $mailbox); });
     $names = \App\User::whereIn('id', $folders->where('type', TYPE)->pluck('user_id'))->get()->keyBy('id');
     return $folders->sortBy(function ($f) use ($names) {
         $type = (int) $f->type;
