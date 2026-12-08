@@ -40,7 +40,7 @@ Nine files: one replaced, eight new.
 
 `composer.js` replaces the 3 December file (`7347aaeb9a425ecd2ccebd92497b0b64d12904771f7044fa5c3f00fb84bf2406`). Check the installed file has that hash before replacing it; if not, merge first.
 
-Install: back up the replaced file, copy `src/Modules/` into `Modules/`, run `tools/hsc-admin.php` with `preflight`, then `enable`, then clear the FreeScout cache. Undo: `disable`, restore the backed-up `composer.js`, remove the two module folders, clear the cache.
+Install: back up the replaced file, copy `src/Modules/` into `Modules/`, run `tools/hsc-admin.php` with `preflight`, then `enable`, then clear the FreeScout cache and run `php artisan queue:restart`. The running queue worker keeps the old code until it restarts, so forwards it sends before then would still carry the whole conversation. Undo: `disable`, restore the backed-up `composer.js`, remove the two module folders, clear the cache and restart the queue.
 
 ## Tests
 
