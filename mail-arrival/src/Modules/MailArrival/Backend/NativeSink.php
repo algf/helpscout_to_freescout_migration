@@ -140,8 +140,24 @@ final class NativeSink
     {
         return false;
     }
+    /**
+     * FreeScout's own staff notifications can be delivered back into the inbox.
+     * The native processor reads one as a staff reply from the wrong address and
+     * refuses it, which would hold the checkpoint on it forever. Skip exactly the
+     * messages FreeScout recorded sending as staff notifications (mail_type 2).
+     */
     public function known(array $row)
     {
+        $messageId = MessageReservation::headerId($row);
+        if (
+            $messageId !== null &&
+            \DB::table('send_logs')
+                ->where('message_id', $messageId)
+                ->where('mail_type', 2)
+                ->exists()
+        ) {
+            return ['outcome' => 'native_ack_skip', 'changed' => false];
+        }
         return null;
     }
     private function existing($messageId)

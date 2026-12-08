@@ -20,7 +20,8 @@ class DB {
     public static $records=[],$locks=[];
     public static function selectOne($sql,$params){$key=$params[0];if(isset(self::$locks[$key]))return(object)['acquired'=>0];self::$locks[$key]=true;return(object)['acquired'=>1];}
     public static function select($sql,$params){unset(self::$locks[$params[0]]);return[];}
-    public static function table($name){return new class {public function updateOrInsert($key,$data){DB::$records[$key['event_key']]=$data;}};}
+    public static $sendLogs=[],$sendLogReads=0;
+    public static function table($name){if($name==='send_logs')return new class {private $w=[];public function where($k,$v){$this->w[$k]=$v;return$this;}public function exists(){DB::$sendLogReads++;foreach(DB::$sendLogs as $row)if(array_intersect_assoc($this->w,$row)==$this->w)return true;return false;}};return new class {public function updateOrInsert($key,$data){DB::$records[$key['event_key']]=$data;}};}
 }
 $settings=['app.url'=>'http://localhost:53927'];
 function config($key,$fallback=null){global$settings;return$settings[$key]??$fallback;}
@@ -44,6 +45,14 @@ $history=new \Modules\MailArrival\ArrivalEvents($inner,true);$history->dispatch(
 try{$history->dispatch(new \Illuminate\Mail\Events\MessageSending());throw new RuntimeException('Expected send guard');}catch(RuntimeException$e){check($e->getMessage()==='Sending forbidden in Fiveways history import','Fiveways synchronous mail send is forbidden');}
 $hooks=new \TorMorten\Eventy\Events();$hooks->actions=['workflow observer'];$quiet=new \Modules\MailArrival\HistoryHooks($hooks);
 check($quiet->actions===[]&&$quiet->getFilter()===$hooks->getFilter()&&$hooks->actions===['workflow observer'],'Fiveways disables actions in separate registry while preserving filters and original actions');
+$notice=new \Modules\MailArrival\NativeSink((object)['id'=>2]);
+DB::$sendLogs=[['message_id'=>'FS_notify-1-2-abc@example.invalid','mail_type'=>2],['message_id'=>'customer-mail@example.invalid','mail_type'=>1]];
+check($notice->known(['BODY[HEADER]'=>"From: a@example.invalid\r\nMessage-ID: <FS_notify-1-2-abc@example.invalid>\r\nSubject: x\r\n"])===['outcome'=>'native_ack_skip','changed'=>false],'own staff notification is skipped before native processing');
+check($notice->known(['BODY[HEADER]'=>"Message-ID:\r\n <FS_notify-1-2-abc@example.invalid>\r\n"])===['outcome'=>'native_ack_skip','changed'=>false],'folded Message-ID of own notification is skipped');
+check($notice->known(['BODY[HEADER]'=>"Message-ID: <reply@example.invalid>\r\nIn-Reply-To: <FS_notify-1-2-abc@example.invalid>\r\nReferences: <FS_notify-1-2-abc@example.invalid>\r\n"])===null,'a staff reply to a notification is still imported');
+check($notice->known(['BODY[HEADER]'=>"Message-ID: <customer-mail@example.invalid>\r\n"])===null,'copy of mail sent to a customer keeps the native path');
+check($notice->known(['BODY[HEADER]'=>"Message-ID: <FS_notify-9-9-zzz@example.invalid>\r\n"])===null,'notification-shaped id FreeScout never sent is not skipped');
+$reads=DB::$sendLogReads;check($notice->known(['BODY[HEADER]'=>"Subject: no id\r\n"])===null&&DB::$sendLogReads===$reads,'message without an id is not skipped and does no lookup');
 $fetch=new \Modules\MailArrival\NativeFetch();$fetch->setSeen(new \stdClass(),new \stdClass());check($fetch->acknowledged,'native terminal acknowledgement captured without provider flag API');
 $fetch->logError('Injected native failure');check(count($fetch->errors)===1,'native swallowed error captured independently from acknowledgement');
 $directory=sys_get_temp_dir().'/mail-arrival-target-guards-'.getmypid();mkdir($directory);
