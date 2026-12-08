@@ -119,11 +119,56 @@
         // Existing per-action activity calls remain balanced independently.
         bridgeCoordinator(coordinator, function(){pendingWrites++;writeEpoch++;},function(){pendingWrites=Math.max(0,pendingWrites-1);});
     }
-    var bar = doc.createElement('div'); bar.className = 'mail-arrival-notice'; bar.hidden = true;
-    var text = doc.createElement('span'); text.setAttribute('role', 'status'); text.setAttribute('aria-live', 'polite');
-    var button = doc.createElement('button'); button.type = 'button'; button.textContent = 'Refresh inbox';
-    bar.append(text, button);
-    var list = doc.querySelector('.table-conversations, .content-2col .empty-content'); list.parentNode.insertBefore(bar, list);
+    // Compact sync pill on the list title row. Never inserted above the list, so it never pushes the inbox down.
+    var bar = doc.createElement('button'); bar.type = 'button'; bar.className = 'mail-arrival-status'; bar.dataset.state = 'clear';
+    var dot = doc.createElement('span'); dot.className = 'mail-arrival-dot'; dot.setAttribute('aria-hidden', 'true');
+    var text = doc.createElement('span'); text.className = 'mail-arrival-text'; text.setAttribute('role', 'status'); text.setAttribute('aria-live', 'polite');
+    var shortText = doc.createElement('span'); shortText.className = 'mail-arrival-short'; shortText.setAttribute('aria-hidden', 'true');
+    bar.append(dot, text, shortText);
+    var sync = {synced_at: null, failed_at: null, backlog_at: null, skew: 0}, lastState = 'clear';
+    if (initial.synced_at) { sync.synced_at = Number(initial.synced_at); sync.failed_at = initial.failed_at ? Number(initial.failed_at) : null; sync.backlog_at = initial.backlog_at ? Number(initial.backlog_at) : null; sync.skew = initial.server_now ? Date.now() / 1000 - Number(initial.server_now) : 0; }
+    function shown(el) { return el && root.getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0; }
+    function placeBar(allowFloat) {
+        var header = doc.querySelector('.hs-list-header');
+        if (shown(header)) { if (bar.parentNode !== header) header.appendChild(bar); bar.classList.remove('is-floating', 'in-titlebar'); return true; }
+        // Phones: the title row is the "Folders / mailbox / folder" bar. Pin the pill to its right.
+        var titlebar = doc.querySelector('.sidebar-2col'), title = titlebar && titlebar.querySelector('.sidebar-title');
+        if ((header || allowFloat) && shown(titlebar) && shown(title)) {
+            if (bar.parentNode !== titlebar) titlebar.appendChild(bar);
+            bar.classList.remove('is-floating'); bar.classList.add('in-titlebar'); titlebar.classList.add('has-mail-arrival'); render(lastState); return true;
+        }
+        // No title row at all: a small right-aligned pill above the list.
+        if ((header || allowFloat) && !bar.classList.contains('is-floating')) { var list = doc.querySelector('.table-conversations, .content-2col .empty-content'); if (list) { bar.classList.add('is-floating'); list.parentNode.insertBefore(bar, list); } return true; }
+        return !!header;
+    }
+    // Rotating a phone or resizing can swap which title row is visible.
+    root.addEventListener('resize', function () { placeBar(true); });
+    if (!placeBar(false)) { var tries = 0, placer = root.setInterval(function () { if (placeBar(++tries > 30)) root.clearInterval(placer); }, 100); }
+    function ago(ts) {
+        var s = Math.max(0, Math.round(Date.now() / 1000 - sync.skew - ts));
+        if (s < 45) return 'just now';
+        if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' min ago';
+        if (s < 86400) return Math.round(s / 3600) + ' h ago';
+        return Math.round(s / 86400) + ' d ago';
+    }
+    function render(state) {
+        var x = root.scrollX, y = root.scrollY, now = Date.now() / 1000 - sync.skew, tone, label, title, brief;
+        if (state === 'refreshing') { tone = 'busy'; label = brief = 'Syncing…'; title = 'Loading new mail into the inbox'; }
+        else if (state === 'pending') { tone = 'busy'; label = brief = 'New mail'; title = 'New mail is ready. The inbox refreshes once you finish what you are doing. Click to refresh now.'; }
+        else if (state === 'pending-error') { tone = 'warn'; label = 'New mail · retrying'; brief = 'Retrying'; title = 'New mail is ready but the refresh failed. Click to try again.'; }
+        else if (state === 'error') { tone = 'bad'; label = 'Sync check failed'; brief = 'Check failed'; title = 'Mail updates could not be checked. Retrying automatically. Click to check again.'; }
+        else if (sync.failed_at && (!sync.synced_at || sync.failed_at > sync.synced_at) && now - sync.failed_at < 600) { tone = 'bad'; label = 'Sync failing' + (sync.synced_at ? ' · last ok ' + ago(sync.synced_at) : ''); brief = 'Sync failing'; title = 'The mail server sync is failing. Click to check again.'; }
+        else if (sync.backlog_at && now - sync.backlog_at < 600) { tone = 'warn'; label = brief = 'Catching up'; title = 'Older mail is still being imported from the mail server, so the newest emails may not be here yet. Synced ' + (sync.synced_at ? ago(sync.synced_at) : 'recently') + '.'; }
+        else if (sync.synced_at && now - sync.synced_at > 300) { tone = 'warn'; label = 'Last synced ' + ago(sync.synced_at); brief = ago(sync.synced_at); title = 'Mail has not synced recently. Click to check again.'; }
+        else if (sync.synced_at) { tone = 'ok'; label = 'Synced ' + ago(sync.synced_at); brief = ago(sync.synced_at) === 'just now' ? 'Synced' : ago(sync.synced_at); title = 'Mail is syncing normally. Click to check now.'; }
+        else { tone = 'ok'; label = brief = 'Up to date'; title = 'Click to check for new mail now.'; }
+        bar.dataset.state = state; bar.dataset.tone = tone; text.textContent = label; shortText.textContent = brief; bar.title = title; bar.setAttribute('aria-label', label + '. ' + title);
+        bar.disabled = state === 'refreshing';
+        // Phone title bar: reserve exactly the pill's width so a long folder name truncates instead of running under it.
+        if (bar.classList.contains('in-titlebar') && bar.parentNode) bar.parentNode.style.setProperty('--mail-arrival-w', Math.ceil(bar.getBoundingClientRect().width) + 'px');
+        restoreScroll(x, y);
+    }
+    root.setInterval(function () { if (pageActive) render(lastState); }, 30000);
     function restoreScroll(x, y) { var scrolling = doc.scrollingElement || doc.documentElement; scrolling.scrollLeft = x; scrolling.scrollTop = y; }
     function focusIdentity(el) {
         if (!el || el === doc.body) return null;
@@ -164,15 +209,14 @@
     var monitor = createMonitor({initialVersion: String(initial.version), mailboxId: initial.mailbox_id,
         later: root.setTimeout.bind(root), cancel: root.clearTimeout.bind(root), visible: function () { return doc.visibilityState !== 'hidden'; },
         safe: function () { return pageActive && interaction.safe() && safeToRefresh(root, pendingWrites); },
-        fetch: function () { return transport.read(initial.endpoint || ('/mail-arrival/version?mailbox_id=' + encodeURIComponent(initial.mailbox_id)), {credentials: 'same-origin', cache: 'no-store', headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}}, function (response) { if (!response.ok) throw new Error('Receipt unavailable'); return response.json(); }); },
+        fetch: function () { return transport.read(initial.endpoint || ('/mail-arrival/version?mailbox_id=' + encodeURIComponent(initial.mailbox_id)), {credentials: 'same-origin', cache: 'no-store', headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}}, function (response) { if (!response.ok) throw new Error('Receipt unavailable'); return response.json(); }).then(function (data) {
+            if (data && data.status === 'success') { sync.synced_at = data.synced_at ? Number(data.synced_at) : null; sync.failed_at = data.failed_at ? Number(data.failed_at) : null; sync.backlog_at = data.backlog_at ? Number(data.backlog_at) : null; if (data.server_now) sync.skew = Date.now() / 1000 - Number(data.server_now); }
+            return data; }); },
         notice: function showNotice(state) {
             root.clearTimeout(noticeTimer);
             if(!pageActive)return;
             if(!interaction.safe()){noticeTimer=root.setTimeout(function(){showNotice(state);},360);return;}
-            var x = root.scrollX, y = root.scrollY; bar.hidden = state === 'clear';
-            text.textContent = state === 'pending' ? 'New mail is available. The inbox will refresh when your current work is safe.' : state === 'refreshing' ? 'Refreshing inbox…' : state === 'pending-error' ? 'New mail is available. Checking for more mail failed. Your current work is kept.' : state === 'error' ? 'Mail updates could not be checked. Retrying automatically.' : '';
-            button.disabled = state === 'refreshing'; button.textContent = state === 'error' ? 'Check again' : 'Refresh inbox';
-            restoreScroll(x, y);
+            lastState = state; render(state);
         },
         refresh: function (receipt) {
             var url = root.location.href, original = doc.querySelector('.table-conversations, .content-2col .empty-content');
@@ -192,7 +236,8 @@
                     return Promise.resolve(applyPage(page, original, receipt, focusIdentity(doc.activeElement), root.scrollX, root.scrollY, context, data.active_count)).then(function(applied){if(applied && desiredContext===desired)desiredContext=null;return applied;});
                 });
         }});
-    button.addEventListener('click', function () { monitor.poll(); });
+    bar.addEventListener('click', function () { monitor.poll(); });
+    render('clear');
     if (root.jQuery) root.jQuery(doc).on('ajaxSend.mailArrival', function (_e, xhr, settings) { if (xhr && typeof xhr.always === 'function' && !/^(GET|HEAD)$/i.test(settings.type || 'GET') && new URLSearchParams(typeof settings.data === 'string' ? settings.data : '').get('action') !== 'conversations_pagination') { pendingWrites++; writeEpoch++; xhr.__mailArrivalWrite = true; } })
         .on('ajaxComplete.mailArrival', function (_e, xhr) { if (xhr.__mailArrivalWrite) { pendingWrites = Math.max(0, pendingWrites - 1); delete xhr.__mailArrivalWrite; } });
     // Native realtime also calls pagination directly. Its late callback must obey

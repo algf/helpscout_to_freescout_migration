@@ -1,0 +1,1 @@
+{"name":"Person Folders","alias":"personfolders","description":"One sidebar folder per teammate, listing the open and pending conversations assigned to them, like Help Scout.","version":"1.0.0","active":1,"order":120,"providers":[],"aliases":{},"files":["start.php"],"requires":[]}

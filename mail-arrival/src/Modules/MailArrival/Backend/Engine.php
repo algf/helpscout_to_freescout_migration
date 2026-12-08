@@ -283,6 +283,10 @@ final class Engine
                         }
                     }
                 }
+                // Stopped on the batch budget with mail still waiting: the status pill shows "Catching up".
+                if (count($uids) > $folderProcessed) {
+                    $summary['backlog'] = true;
+                }
                 if (!$uids || (int) $state['last_uid'] >= (int) end($uids)) {
                     $state['last_uid'] = $through;
                     $state['seeding'] = false;

@@ -47,7 +47,7 @@ app('router')->pushMiddlewareToGroup(
             'endpoint' => url(
                 '/mail-arrival/version?mailbox_id=' . (int) $mailbox->id
             )
-        ]);
+        ] + \Modules\MailArrival\Version::syncInfo($mailbox->id));
     }
 });
 \Eventy::addAction(

@@ -19,7 +19,7 @@ function bump(id:number) {
 async function baseline(page:Page) {return page.evaluate(()=> (window as any).mailArrival.state().baseline);}
 async function settled(page:Page,previous:string) {
  await expect.poll(()=>baseline(page),{timeout:30000}).not.toBe(previous);
- await expect(page.locator('.mail-arrival-notice')).toBeHidden();
+ await expect(page.locator('.mail-arrival-status')).toHaveAttribute('data-state','clear');
 }
 for(const id of [1,2,3]) test(`mailbox ${id} authorised receipt refreshes real inbox and preserves focus/scroll`,async({page})=>{
  await open(page,id);
@@ -43,10 +43,10 @@ test('selection defers the real table refresh then resumes after deselection',as
  test.skip(page.viewportSize()!.width<600,'The accepted mobile inbox does not expose selection controls; the desktop flow covers the selection guard.');
  await open(page,1);const checkbox=page.locator('input.conv-checkbox').first();await checkbox.focus();await checkbox.press('Space');
  const old=await baseline(page);const table=await page.locator('.table-conversations').elementHandle();
- bump(1);await expect(page.locator('.mail-arrival-notice')).toContainText('New mail');
+ bump(1);await expect(page.locator('.mail-arrival-status')).toContainText('New mail');
  await page.waitForTimeout(2200);expect(await baseline(page)).toBe(old);expect(await table!.evaluate(el=>el.isConnected)).toBe(true);await expect(checkbox).toBeChecked();
  await page.screenshot({path:test.info().outputPath('selection-pending.png')});
- const target=await page.getByRole('button',{name:'Refresh inbox',exact:true}).boundingBox();expect(target!.height).toBeGreaterThanOrEqual(44);
+ const target=await page.locator('.mail-arrival-status').boundingBox();expect(target!.height).toBeGreaterThanOrEqual(24);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
  await checkbox.focus();await checkbox.press('Space');await checkbox.blur();await settled(page,old);
 });
@@ -54,7 +54,7 @@ test('pristine reader Back resumes refresh without losing retained document',asy
  const box=await open(page,2);await page.locator(`tr[data-conversation_id="${box.conversationId}"] td.conv-subject a`).click();
  const reader=page.getByRole('dialog',{name:'Read conversation'});await expect(reader).toBeVisible();
  await expect(page.locator('iframe[data-inbox-navigation-frame]:not([hidden])')).toHaveAttribute('data-inbox-navigation-ready','ready');
- const old=await baseline(page);bump(2);await expect(page.locator('.mail-arrival-notice')).toContainText('New mail');
+ const old=await baseline(page);bump(2);await expect(page.locator('.mail-arrival-status')).toContainText('New mail');
  expect(await baseline(page)).toBe(old);await reader.getByRole('button',{name:'Back to inbox'}).click();await settled(page,old);
 });
 test('dirty reader Back keeps draft text and defers refresh',async({page})=>{
@@ -68,7 +68,7 @@ test('dirty reader Back keeps draft text and defers refresh',async({page})=>{
  await test.info().attach('dirty-before-back',{body:JSON.stringify(await child.locator('html').evaluate(()=>({touched:(window as any).inboxNavigationEditorTouched,changed:(window as any).fs_reply_changed,saving:(window as any).fs_processing_save_draft,text:document.querySelector('.note-editable')?.textContent}))),contentType:'application/json'});
  await page.getByRole('button',{name:'Back to inbox',exact:true}).click();
  await test.info().attach('dirty-after-back',{body:JSON.stringify(await page.evaluate(()=>Array.from(document.querySelectorAll('iframe[data-inbox-navigation-frame]')).map((f:any)=>({hidden:f.hidden,ready:f.dataset.inboxNavigationReady,doc:f.contentWindow.location.pathname,touched:f.contentWindow.inboxNavigationEditorTouched,changed:f.contentWindow.fs_reply_changed,text:f.contentDocument.querySelector('.note-editable')?.textContent})))),contentType:'application/json'});
- const old=await baseline(page);bump(3);await expect(page.locator('.mail-arrival-notice')).toContainText('New mail');await page.waitForTimeout(2200);expect(await baseline(page)).toBe(old);
+ const old=await baseline(page);bump(3);await expect(page.locator('.mail-arrival-status')).toContainText('New mail');await page.waitForTimeout(2200);expect(await baseline(page)).toBe(old);
  await page.locator(`tr[data-conversation_id="${box.conversationId}"] td.conv-subject a`).click();await expect(child.locator('.note-editable')).toContainText('Local arrival safety draft. Keep this text.');
 });
 test('pending native close blocks refresh until confirmed',async({page})=>{
@@ -76,7 +76,7 @@ test('pending native close blocks refresh until confirmed',async({page})=>{
  await page.route('**/conversation/ajax*',async route=>{const body=route.request().postData()||'';if(body.includes('action=conversation_change_status')){started=true;await held;}await route.continue();});
  const old=await baseline(page);const table=await page.locator('.table-conversations').elementHandle();
  await page.locator(`tr[data-conversation_id="${box.conversationId}"] .mailbox-one-click-close`).click();await expect.poll(()=>started).toBe(true);
- bump(1);await expect(page.locator('.mail-arrival-notice')).toContainText('New mail');await page.waitForTimeout(1500);expect(await baseline(page)).toBe(old);expect(await table!.evaluate(el=>el.isConnected)).toBe(true);
+ bump(1);await expect(page.locator('.mail-arrival-status')).toContainText('New mail');await page.waitForTimeout(1500);expect(await baseline(page)).toBe(old);expect(await table!.evaluate(el=>el.isConnected)).toBe(true);
  release();await settled(page,old);
 });
 test('authentication and mailbox scope are enforced by native HTTP middleware',async({browser})=>{
@@ -86,8 +86,8 @@ test('authentication and mailbox scope are enforced by native HTTP middleware',a
 test('refresh errors retain baseline and recover without manual page reload',async({page})=>{
  await open(page,2);const old=await baseline(page);let fail=true;
  await page.route('**/mail-arrival/version?*',async route=>{if(fail)await route.fulfill({status:503,body:'Unavailable'});else await route.continue();});
- bump(2);await expect(page.locator('.mail-arrival-notice')).toContainText('could not be checked');expect(await baseline(page)).toBe(old);
- fail=false;await page.getByRole('button',{name:'Check again',exact:true}).click();await settled(page,old);
+ bump(2);await expect(page.locator('.mail-arrival-status')).toContainText('Sync check failed');expect(await baseline(page)).toBe(old);
+ fail=false;await page.locator('.mail-arrival-status').click();await settled(page,old);
 });
 for(const id of [1,2,3]) test(`mailbox ${id} pending synthetic unsubscribe and arrival keep parallel close final`,async({page})=>{
  const {configure,readTrace}=await import('../../../action-speed/scripts/local.mjs');
@@ -111,7 +111,7 @@ for(const id of [1,2,3]) test(`mailbox ${id} pending synthetic unsubscribe and a
  await row(box.parallelCloseId).locator('.mailbox-one-click-close').click();
  const state=()=>JSON.parse(php(`$out=[];foreach([${box.unsubId},${box.parallelCloseId}] as $id){$c=App\\Conversation::findOrFail($id);$out[]=['id'=>$id,'status'=>(int)$c->status,'accepted'=>(bool)$c->getMeta('unsub.accepted',[]),'unsubscribeActivities'=>$c->threads()->where('action_type',167)->count(),'closeActivities'=>$c->threads()->where('type',4)->where('action_type',1)->where('status',3)->count()];}echo json_encode($out);`));
  await expect.poll(()=>state().find((c:any)=>c.id===box.parallelCloseId)?.status).toBe(3);
- await expect(page.locator('.mail-arrival-notice')).toContainText('New mail');
+ await expect(page.locator('.mail-arrival-status')).toContainText('New mail');
  // Pass the native close refresh queue's 600ms coalescing window while the
  // actual unsubscribe transport is still held. Check every 250ms, not only once.
  for(let i=0;i<5;i++){expect(readTrace().filter((e:any)=>e.id===box.unsubId&&e.event==='end')).toHaveLength(0);expect(await table!.evaluate(el=>el.isConnected)).toBe(true);await page.waitForTimeout(250);}
@@ -132,7 +132,7 @@ test('stalled receipt request aborts at the bound and polling recovers',async({p
  await open(page,2);const old=await baseline(page);let first=true,release!:()=>void;const held=new Promise<void>(r=>release=r);let aborted=false;
  page.on('requestfailed',request=>{if(request.url().includes('/mail-arrival/version'))aborted=true;});
  await page.route('**/mail-arrival/version?*',async route=>{if(first){first=false;await held;}await route.continue().catch(()=>{});});
- bump(2);await expect(page.locator('.mail-arrival-notice')).toContainText('could not be checked',{timeout:12000});
+ bump(2);await expect(page.locator('.mail-arrival-status')).toContainText('Sync check failed',{timeout:12000});
  expect(await baseline(page)).toBe(old);expect(aborted).toBe(true);await page.screenshot({path:test.info().outputPath('receipt-timeout-recovery.png')});
  release();await settled(page,old);
 });

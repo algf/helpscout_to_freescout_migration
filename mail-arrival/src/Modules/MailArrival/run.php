@@ -41,11 +41,15 @@ do {
             'elapsed_ms' => round((hrtime(true) - $startedMonotonic) / 1000000, 3)
         ];
         echo json_encode($result) . "\n";
+        if (!in_array($result['status'] ?? '', ['paused', 'disabled'], true)) {
+            \Modules\MailArrival\Version::markSync($id, true, !empty($result['backlog']));
+        }
         $healthy = true;
         $failures = 0;
     } catch (Throwable $e) {
         $healthy = false;
         $failures++;
+        \Modules\MailArrival\Version::markSync($id, false);
         $failedAt = microtime(true);
         $metadata = [
             'stage' => 'poll',

@@ -1,0 +1,10 @@
+/* Help Scout Compose. */
+.hsc-fixed-to { padding: 6px 0; font-weight: 500; }
+.conv-reply-block:not(.hsc-reply) .hsc-fixed-to { display: none; }
+.hsc-summary { grid-column: 1 / -1; flex: 0 0 100%; box-sizing: border-box; margin: 8px 0; padding: 8px 12px; border-radius: 6px; background: #f1f5fb; color: #1c2674; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.conv-note-block .hsc-summary { background: #fff8e1; color: #6b4e00; }
+.hsc-forward-link { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; font-size: 12px; color: #556; text-decoration: none; }
+.hsc-forward-link:hover, .hsc-forward-link:focus { color: #1c2674; text-decoration: underline; }
+.hsc-forward-link .glyphicon { font-size: 11px; }
+.hsc-forwarded-what { margin-top: 2px; }
+@media (max-width: 767px) { .hsc-forward-link span { display: none; } }

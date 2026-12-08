@@ -1,0 +1,40 @@
+name: Person folders and compose checks
+on:
+  pull_request:
+    paths: ['person-folders-compose/**', '.github/workflows/person-folders-compose.yml']
+  push:
+    branches: [main]
+    paths: ['person-folders-compose/**', '.github/workflows/person-folders-compose.yml']
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: person-folders-compose
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check browser scripts
+        run: |
+          node --check src/Modules/ConversationComposer/Resources/assets/composer.js
+          node --check src/Modules/HelpScoutCompose/compose.js
+          node --check tests/staging/ux.js
+          node --check tests/staging/bugs.js
+      - name: Check PHP
+        run: for f in $(find src tools tests -name '*.php'); do php -l "$f"; done
+      - name: Check module manifests
+        run: for f in src/Modules/*/module.json; do python3 -m json.tool "$f" > /dev/null; done
+      - name: Check release hashes
+        run: |
+          cd src
+          sed -n 's/^| `\(Modules\/[^`]*\)` | `\([0-9a-f]\{64\}\)` |$/\2  \1/p' ../PUBLIC-RELEASE.md > /tmp/sums
+          test "$(wc -l < /tmp/sums)" -eq 10
+          sha256sum -c /tmp/sums

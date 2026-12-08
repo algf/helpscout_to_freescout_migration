@@ -1,6 +1,30 @@
-.mail-arrival-notice { display:flex; align-items:center; gap:12px; padding:12px 16px; margin-bottom:12px; color:var(--hs-headline,#23345b); background:var(--hs-action-tint,#eef1ff); border:1px solid var(--hs-border,#d9dee7); border-radius:var(--hs-radius-sm,6px); }
-.mail-arrival-notice[hidden] { display:none; }
-.mail-arrival-notice span { flex:1; }
-.mail-arrival-notice button { flex-shrink:0; min-height:44px; padding:8px 12px; font:inherit; color:var(--hs-action,#3348de); background:var(--hs-surface,#fff); border:1px solid var(--hs-border,#d9dee7); border-radius:var(--hs-radius-sm,6px); }
-.mail-arrival-notice button:focus-visible { outline:2px solid var(--hs-action,#3348de); outline-offset:2px; }
-@media(max-width:600px) { .mail-arrival-notice { flex-wrap:wrap; } .mail-arrival-notice span { flex-basis:100%; } }
+/* Compact sync pill on the list title row (Help Scout theme header). Never pushes the inbox down. */
+.mail-arrival-status { margin-left:auto; display:inline-flex; align-items:center; gap:6px; height:26px; padding:0 10px; font:inherit; font-size:12px; line-height:1; white-space:nowrap; color:var(--hs-light,#6b7a90); background:var(--hs-surface,#fff); border:1px solid var(--hs-border,#d9dee7); border-radius:999px; cursor:pointer; }
+.mail-arrival-status:hover { border-color:var(--hs-light,#9aa5b5); }
+.mail-arrival-status:disabled { cursor:default; }
+.mail-arrival-status:focus-visible { outline:2px solid var(--hs-action,#3348de); outline-offset:2px; }
+.mail-arrival-dot { width:8px; height:8px; border-radius:50%; background:#9aa5b5; flex-shrink:0; }
+.mail-arrival-status[data-tone="ok"] .mail-arrival-dot { background:#2e9f5e; }
+.mail-arrival-status[data-tone="ok"] .mail-arrival-text { color:#23784a; }
+.mail-arrival-status[data-tone="busy"] .mail-arrival-dot { background:var(--hs-action,#3348de); animation:mail-arrival-pulse 1s ease-in-out infinite; }
+.mail-arrival-status[data-tone="busy"] .mail-arrival-text { color:var(--hs-action,#3348de); }
+.mail-arrival-status[data-tone="warn"] .mail-arrival-dot { background:#d98b0b; }
+.mail-arrival-status[data-tone="warn"] .mail-arrival-text { color:#9a6106; }
+.mail-arrival-status[data-tone="bad"] .mail-arrival-dot { background:#d6453d; }
+.mail-arrival-status[data-tone="bad"] .mail-arrival-text { color:#b3322b; }
+@keyframes mail-arrival-pulse { 50% { opacity:.35; } }
+@media (prefers-reduced-motion: reduce) { .mail-arrival-status[data-tone="busy"] .mail-arrival-dot { animation:none; } }
+/* Fallback when there is no title row (narrow screens, other themes): a small right-aligned pill above the list, no banner. */
+.mail-arrival-status.is-floating { display:flex; width:max-content; margin:6px 12px 6px auto; }
+@media (pointer: coarse) { .mail-arrival-status { height:32px; padding:0 12px; } }
+/* Phones: pinned to the right of the "Folders / mailbox / folder" title bar, with a short label. */
+.mail-arrival-short { display:none; }
+.mail-arrival-status.in-titlebar { position:absolute; right:12px; top:50%; transform:translateY(-50%); margin:0; z-index:2; max-width:40%; }
+.mail-arrival-status.in-titlebar .mail-arrival-text { display:none; }
+.mail-arrival-status.in-titlebar .mail-arrival-short { display:inline; overflow:hidden; text-overflow:ellipsis; }
+#app .sidebar-2col.has-mail-arrival .sidebar-title, .sidebar-2col.has-mail-arrival .sidebar-title { margin-right:calc(var(--mail-arrival-w, 110px) + 20px); min-width:0; }
+.sidebar-2col.has-mail-arrival .sidebar-title > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mail-arrival-status[data-tone="ok"] .mail-arrival-short { color:#23784a; }
+.mail-arrival-status[data-tone="busy"] .mail-arrival-short { color:var(--hs-action,#3348de); }
+.mail-arrival-status[data-tone="warn"] .mail-arrival-short { color:#9a6106; }
+.mail-arrival-status[data-tone="bad"] .mail-arrival-short { color:#b3322b; }

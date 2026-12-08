@@ -1,0 +1,1 @@
+{"name":"Help Scout Compose","alias":"helpscoutcompose","description":"Help Scout style recipients and per-message Forward.","version":"1.0.0","active":1,"order":105,"providers":[],"aliases":{},"files":["start.php"],"requires":[]}
