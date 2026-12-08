@@ -3,7 +3,7 @@ const sql = q => execFileSync('mysql', ['-uroot', 'fs', '-N', '-e', q]).toString
 const MODE = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
-  await p.goto((process.env.BASE_URL || 'http://127.0.0.1:8080') + '/login'); await p.fill('input[name=email]', 'andrew@test.local'); await p.fill('input[name=password]', 'Passw0rd!');
+  await p.goto((process.env.BASE_URL || 'http://127.0.0.1:8080') + '/login'); await p.fill('input[name=email]', 'alex@test.local'); await p.fill('input[name=password]', 'Passw0rd!');
   await Promise.all([p.waitForNavigation(), p.click('button[type=submit]')]);
   // A: single-address conversation, is To shown?
   const kiln = sql("SELECT id FROM conversations WHERE subject='Kiln service booking'");
@@ -16,10 +16,10 @@ const MODE = process.argv[2];
   sql('DELETE FROM threads WHERE conversation_id=1 AND state=1');
   await p.goto((process.env.BASE_URL || 'http://127.0.0.1:8080') + '/conversation/1'); await p.waitForTimeout(1200);
   await p.locator('.hs-forward-action:visible, .cc-mode-bar [data-cc-mode=forward]:visible').first().click(); await p.waitForTimeout(2500);
-  await p.click('#to_email + .select2 .select2-search__field'); await p.keyboard.type('lala@team.test'); await p.keyboard.press('Enter');
+  await p.click('#to_email + .select2 .select2-search__field'); await p.keyboard.type('mimi@team.test'); await p.keyboard.press('Enter');
   await p.click('.note-editable'); await p.keyboard.type('Draft forward ' + Date.now()); await p.waitForTimeout(1500);
   await p.locator('#conv-toolbar .conv-reply:visible').first().click(); await p.waitForTimeout(2500);
-  console.log(`[${MODE}] B forward draft saved To: ${sql("SELECT `to` FROM threads WHERE conversation_id=1 AND state=1 AND subtype=1")} (typed lala@team.test)`);
+  console.log(`[${MODE}] B forward draft saved To: ${sql("SELECT `to` FROM threads WHERE conversation_id=1 AND state=1 AND subtype=1")} (typed mimi@team.test)`);
   // C: Edit on the saved draft opens the editor?
   await p.goto((process.env.BASE_URL || 'http://127.0.0.1:8080') + '/conversation/1'); await p.waitForTimeout(1500);
   await p.click('.edit-draft-trigger'); await p.waitForTimeout(3000);
